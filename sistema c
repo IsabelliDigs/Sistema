@@ -1,0 +1,307 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+// estrutura da entidade pessoa, que possui 6 campos. sendo id a chama primaria
+typedef struct {
+    int id;
+    char nome[100];
+    char cpf[15];
+    char dataNasc[11];
+    char genero[2];
+    char telefone_c[15];
+} pessoa;
+// estrutura do nó da lista encadeada, cada nó armazena uma pessoa e o ponteiro para o proximo nó
+typedef struct No {
+    pessoa dados;
+    struct No *prox;
+} No;
+// ponteiro pro inicio da lista
+No *inicio = NULL;
+// variavel pra gerar ID automático
+int proximoID = 1;
+// função pra limpar o buffer do teclado após o uso do scanf
+void limparBuffer() {
+    int c;
+    while ((c = getchar()) != '\n' && c != EOF);
+}
+// função pra inserir uma nova pessoa na lista, a inserção é feita no inicio da lista
+void inserir() {
+    No *novo = (No*) malloc(sizeof(No));
+    novo->dados.id = proximoID++;
+    printf("Nome: ");
+    fgets(novo->dados.nome, 100, stdin);
+    novo->dados.nome[strcspn(novo->dados.nome, "\n")] = '\0';
+    printf("CPF: ");
+    fgets(novo->dados.cpf, 15, stdin);
+    novo->dados.cpf[strcspn(novo->dados.cpf, "\n")] = '\0';
+    printf("Data de Nascimento: ");
+    fgets(novo->dados.dataNasc, 11, stdin);
+    novo->dados.dataNasc[strcspn(novo->dados.dataNasc, "\n")] = '\0';
+    printf("Genero (F/M): ");
+    fgets(novo->dados.genero, 2, stdin);
+    novo->dados.genero[strcspn(novo->dados.genero, "\n")] = '\0';
+    limparBuffer();
+    printf("Telefone: ");
+    fgets(novo->dados.telefone_c, 15, stdin);
+    novo->dados.telefone_c[strcspn(novo->dados.telefone_c, "\n")] = '\0';
+    novo->prox = inicio;
+    inicio = novo;
+    printf("\n-- Pessoa cadastrada com sucesso! --\n");
+    printf("\n------ ID correspondente: %d ------\n", novo->dados.id);
+}
+// função pra listar todos os elementos da lista
+void listar() {
+    if (inicio == NULL) {
+        printf("Lista vazia.\n");
+        return;
+    }
+    No *atual = inicio;
+    while (atual != NULL) {
+        printf("\nID: %d\n", atual->dados.id);
+        printf("Nome: %s\n", atual->dados.nome);
+        printf("CPF: %s\n", atual->dados.cpf);
+        printf("Nascimento: %s\n", atual->dados.dataNasc);
+        printf("Genero: %s\n", atual->dados.genero);
+        printf("Telefone: %s\n", atual->dados.telefone_c);
+        atual = atual->prox;
+    }
+}
+// função pra buscar uma pessoa pelo ID (chave primária)
+void buscarPorID(int id) {
+    No *atual = inicio;
+    while (atual != NULL) {
+        if (atual->dados.id == id) {
+            printf("\nPessoa encontrada:\n");
+            printf("ID: %d\n", atual->dados.id);
+            printf("Nome: %s\n", atual->dados.nome);
+            printf("CPF: %s\n", atual->dados.cpf);
+            printf("Nascimento: %s\n", atual->dados.dataNasc);
+            printf("Genero: %s\n", atual->dados.genero);
+            printf("Telefone: %s\n", atual->dados.telefone_c);
+            return;
+        }
+        atual = atual->prox;
+    }
+    printf("ID não encontrado.\n");
+}
+// função para alterar os dados de uma pessoa pelo ID
+void alterarPorID(int id) {
+    No *atual = inicio;
+    while (atual != NULL) {
+        if (atual->dados.id == id) {
+            printf("Novo nome: ");
+            fgets(atual->dados.nome, 100, stdin);
+            atual->dados.nome[strcspn(atual->dados.nome, "\n")] = '\0';
+            printf("Novo telefone: ");
+            fgets(atual->dados.telefone_c, 15, stdin);
+            atual->dados.telefone_c[strcspn(atual->dados.telefone_c, "\n")] = '\0';
+            printf("Alterado!\n");
+            return;
+        }
+        atual = atual->prox;
+    }
+    printf("ID não encontrado.\n");
+}
+// função pra excluir um nó da lista pelo ID
+void excluirPorID(int id) {
+    No *atual = inicio;
+    No *anterior = NULL;
+    while (atual != NULL) {
+        if (atual->dados.id == id) {
+            if (anterior == NULL) {
+                inicio = atual->prox;
+            } else {
+                anterior->prox = atual->prox;
+            }
+            free(atual);
+            printf("Pessoa excluída!\n");
+            return;
+        }
+        anterior = atual;
+        atual = atual->prox;
+    }
+    printf("ID não encontrado.\n");
+}
+// conta quantos nós existem na lista
+int contarNos() {
+    int cont = 0;
+    No *atual = inicio;
+    while (atual != NULL) {
+        cont++;
+        atual = atual->prox;
+    }
+    return cont;
+}
+// reconstroi a lista a partir de um vetor ordenado
+void reconstruirLista(pessoa *vetor, int total) {
+    int i;
+    No *atual = inicio;
+    while (atual != NULL) {
+        No *prox = atual->prox;
+        free(atual);
+        atual = prox;
+    }
+    inicio = NULL;
+    for (i = total - 1; i >= 0; i--) {
+        No *novo = (No*) malloc(sizeof(No));
+        novo->dados = vetor[i];
+        novo->prox = inicio;
+        inicio = novo;
+    }
+}
+// ordena a lista por qualquer um dos campos escolhidos pelo usuario
+void ordenar() {
+    int i, j, criterio, trocar;
+    int total = contarNos();
+    if (total == 0) {
+        printf("Lista vazia.\n");
+        return;
+    }
+    pessoa *vetor = (pessoa*) malloc(total * sizeof(pessoa));
+    No *atual = inicio;
+    for (i = 0; i < total; i++) {
+        vetor[i] = atual->dados;
+        atual = atual->prox;
+    }
+    printf("\nOrdenar por:\n");
+    printf("1 - ID\n");
+    printf("2 - Nome\n");
+    printf("3 - CPF\n");
+    printf("4 - Data de Nascimento\n");
+    printf("5 - Genero\n");
+    printf("6 - Telefone\n");
+    scanf("%d", &criterio);
+    limparBuffer();
+    for (i = 0; i < total - 1; i++) {
+        for (j = 0; j < total - 1 - i; j++) {
+            int trocar = 0;
+            switch (criterio) {
+                case 1:
+                    if (vetor[j].id > vetor[j+1].id) trocar = 1;
+                    break;
+                case 2:
+                    if (strcasecmp(vetor[j].nome, vetor[j+1].nome) > 0) trocar = 1;
+                    break;
+                case 3:
+                    if (strcmp(vetor[j].cpf, vetor[j+1].cpf) > 0) trocar = 1;
+                    break;
+                case 4: {
+                    int a1, m1, d1, a2, m2, d2;
+                    sscanf(vetor[j].dataNasc, "%d/%d/%d", &d1, &m1, &a1);
+                    sscanf(vetor[j+1].dataNasc, "%d/%d/%d", &d2, &m2, &a2);
+                    if (a1 != a2 ? a1 > a2 : (m1 != m2 ? m1 > m2 : d1 > d2)) trocar = 1;
+                    break;
+                }
+                case 5:
+                    if (strcmp(vetor[j].genero, vetor[j+1].genero) > 0) trocar = 1;
+                    break;
+                case 6:
+                    if (strcmp(vetor[j].telefone_c, vetor[j+1].telefone_c) > 0) trocar = 1;
+                    break;
+            }
+            if (trocar) {
+                pessoa temp = vetor[j];
+                vetor[j] = vetor[j+1];
+                vetor[j+1] = temp;
+            }
+        }
+    }
+    reconstruirLista(vetor, total);
+    free(vetor);
+    printf("Lista ordenada!\n");
+}
+// ===== ARQUIVO =====
+void gravarArquivo() {
+    if (inicio == NULL) {
+        printf("Lista vazia. Nada para gravar.\n");
+        return;
+    }
+    FILE *arq = fopen("pessoas.txt", "w");
+    if (arq == NULL) {
+        printf("Erro ao abrir o arquivo.\n");
+        return;
+    }
+    fprintf(arq, "%d\n", proximoID);
+    No *atual = inicio;
+    while (atual != NULL) {
+        fprintf(arq, "%d;%s;%s;%s;%s;%s\n",
+            atual->dados.id,
+            atual->dados.nome,
+            atual->dados.cpf,
+            atual->dados.dataNasc,
+            atual->dados.genero,
+            atual->dados.telefone_c);
+        atual = atual->prox;
+    }
+    fclose(arq);
+    printf("Dados gravados com sucesso!\n");
+}
+void lerArquivo() {
+    FILE *arq = fopen("pessoas.txt", "r");
+    if (arq == NULL) {
+        printf("Arquivo não encontrado.\n");
+        return;
+    }
+    while (inicio != NULL) {
+        No *temp = inicio;
+        inicio = inicio->prox;
+        free(temp);
+    }
+    fscanf(arq, "%d\n", &proximoID);
+    char linha[200];
+    while (fgets(linha, sizeof(linha), arq)) {
+        linha[strcspn(linha, "\n")] = '\0';
+        No *novo = (No*) malloc(sizeof(No));
+        char *token = strtok(linha, ";");
+        novo->dados.id = atoi(token);
+        token = strtok(NULL, ";");
+        strcpy(novo->dados.nome, token);
+        token = strtok(NULL, ";");
+        strcpy(novo->dados.cpf, token);
+        token = strtok(NULL, ";");
+        strcpy(novo->dados.dataNasc, token);
+        token = strtok(NULL, ";");
+        strcpy(novo->dados.genero, token);
+        token = strtok(NULL, ";");
+        strcpy(novo->dados.telefone_c, token);
+        novo->prox = inicio;
+        inicio = novo;
+    }
+    fclose(arq);
+    printf("Dados carregados!\n");
+}
+// ===== MAIN =====
+int main() {
+    int op, id;
+    do {
+        printf("\n1 Inserir\n2 Listar\n3 Buscar\n4 Alterar\n5 Excluir\n6 Ordenar\n7 Gravar\n8 Ler\n0 Sair\n");
+        scanf("%d", &op);
+        limparBuffer();
+        switch(op) {
+            case 1: inserir(); break;
+            case 2: listar(); break;
+            case 3:
+                printf("ID: ");
+                scanf("%d", &id);
+                limparBuffer();
+                buscarPorID(id);
+                break;
+            case 4:
+                printf("ID: ");
+                scanf("%d", &id);
+                limparBuffer();
+                alterarPorID(id);
+                break;
+            case 5:
+                printf("ID: ");
+                scanf("%d", &id);
+                limparBuffer();
+                excluirPorID(id);
+                break;
+            case 6: ordenar(); break;
+            case 7: gravarArquivo(); break;
+            case 8: lerArquivo(); break;
+        }
+    } while(op != 0);
+    return 0;
+} ‎<Mensagem editada>
